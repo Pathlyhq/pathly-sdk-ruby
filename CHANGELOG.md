@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Pathlyhq/pathly-sdk-ruby/compare/v0.2.0...v0.3.0) (2026-12-09)
+
+
+### Features
+
+* runs, incidents, Spaces, status pages, settings, account, members and SLA (0.2.0) ([cbea9bc](https://github.com/Pathlyhq/pathly-sdk-ruby/commit/cbea9bcbaf57d91ff63a4beb4a05d46ccaa6adee))
+
 ## 0.2.0 — 2026-12-09
 
 ### Added
