@@ -104,8 +104,19 @@ module Pathly
       nil
     end
 
-    def list_scenarios
-      list_paged("/v1/scenarios")
+    # All scenarios, or those of one Space with +space_id:+.
+    def list_scenarios(space_id: nil)
+      list_paged("/v1/scenarios", space_id ? { "space_id" => space_id } : nil)
+    end
+
+    # File a scenario in a Space, or take it out of its Space with +nil+.
+    def move_scenario_to_space(scenario_id, space_id)
+      request("PATCH", "/v1/scenarios/#{esc(scenario_id)}", body: { "spaceId" => space_id })
+    end
+
+    # Make the last successful run the comparison baseline.
+    def set_scenario_baseline(scenario_id)
+      request("POST", "/v1/scenarios/#{esc(scenario_id)}/baseline")
     end
 
     def mute_scenario(scenario_id, muted_until = nil)
@@ -116,6 +127,118 @@ module Pathly
         expect_json: false
       )
       nil
+    end
+
+    # --- Runs ---------------------------------------------------------------
+
+    # Queue a run now. Poll +list_runs+ or +get_run+ for the verdict.
+    def run_scenario(scenario_id)
+      request("POST", "/v1/scenarios/#{esc(scenario_id)}/run")
+    end
+
+    # Runs, most recent first, across every page. Rows keep the API's
+    # snake_case keys (+monitor_id+, +latency_ms+).
+    def list_runs(scenario_id: nil)
+      list_paged("/v1/runs", scenario_id ? { "scenarioId" => scenario_id } : nil)
+    end
+
+    # One run, its verdict and, on failure, a signed screenshot link.
+    def get_run(run_id)
+      request("GET", "/v1/runs/#{esc(run_id)}")
+    end
+
+    # --- Incidents and members ----------------------------------------------
+
+    def list_incidents
+      list_paged("/v1/incidents")
+    end
+
+    # Resolve or reopen an incident, or write and publish its postmortem.
+    def update_incident(incident_id, status: nil, postmortem: nil, public_postmortem: nil)
+      body = omit_nil(
+        "status" => status, "postmortem" => postmortem, "publicPostmortem" => public_postmortem
+      )
+      out = request("PATCH", "/v1/incidents/#{esc(incident_id)}", body: body)
+      out["item"]
+    end
+
+    # Organization members (read only).
+    def list_members
+      list_all("/v1/members")
+    end
+
+    # --- Spaces -------------------------------------------------------------
+
+    def list_spaces
+      list_all("/v1/spaces")
+    end
+
+    # +kind+ is "client", "site" or "application".
+    def create_space(name, kind: nil)
+      request("POST", "/v1/spaces", body: omit_nil("name" => name, "kind" => kind))
+    end
+
+    # One Space with the ids of its scenarios (+scenarioIds+).
+    def get_space(space_id)
+      request("GET", "/v1/spaces/#{esc(space_id)}")
+    end
+
+    def update_space(space_id, name: nil, kind: nil)
+      request("PATCH", "/v1/spaces/#{esc(space_id)}", body: omit_nil("name" => name, "kind" => kind))
+    end
+
+    # Archive a Space. Its scenarios stay in the organization.
+    def archive_space(space_id)
+      request("DELETE", "/v1/spaces/#{esc(space_id)}", expect_json: false)
+      nil
+    end
+
+    # --- Status pages -------------------------------------------------------
+
+    def list_status_pages
+      list_all("/v1/status-pages")
+    end
+
+    # Create the organization page, or a Space page with +space_id:+.
+    def create_status_page(space_id: nil, slug: nil, public: nil, idempotency_key: nil)
+      request(
+        "POST", "/v1/status-pages",
+        body: omit_nil("spaceId" => space_id, "slug" => slug, "public" => public),
+        idempotency_key: idempotency_key || SecureRandom.uuid
+      )
+    end
+
+    def get_status_page(page_id)
+      request("GET", "/v1/status-pages/#{esc(page_id)}")
+    end
+
+    # Publish, unpublish or rename a status page.
+    def update_status_page(page_id, public: nil, slug: nil)
+      request(
+        "PATCH", "/v1/status-pages/#{esc(page_id)}",
+        body: omit_nil("public" => public, "slug" => slug)
+      )
+    end
+
+    # --- Settings, account, SLA ---------------------------------------------
+
+    def get_settings
+      request("GET", "/v1/settings")["settings"]
+    end
+
+    # Change the given settings only, keyed by their API names (+alertEmails+...).
+    def update_settings(changes)
+      request("PATCH", "/v1/settings", body: stringify_keys(changes))["settings"]
+    end
+
+    # Organization (or the Space of a Space key), plan and quotas.
+    def get_account
+      request("GET", "/v1/account")
+    end
+
+    # Every SLA objective with its measured uptime and error budget.
+    def get_sla
+      list_all("/v1/sla")
     end
 
     # --- Maintenance windows ------------------------------------------------
@@ -138,7 +261,7 @@ module Pathly
     end
 
     def list_maintenance_windows
-      list_paged("/v1/maintenance-windows")
+      list_all("/v1/maintenance-windows")
     end
 
     # --- Webhooks -----------------------------------------------------------
@@ -161,7 +284,7 @@ module Pathly
     end
 
     def list_webhooks
-      list_paged("/v1/webhooks")
+      list_all("/v1/webhooks")
     end
 
     # --- SLA targets --------------------------------------------------------
@@ -184,10 +307,16 @@ module Pathly
     end
 
     def list_sla_targets
-      list_paged("/v1/sla-targets")
+      list_all("/v1/sla-targets")
     end
 
     # --- Pagination ---------------------------------------------------------
+
+    # Lists the API returns whole, without +limit+ or +cursor+.
+    def list_all(path)
+      page = request("GET", path)
+      page.is_a?(Hash) ? (page["items"] || []) : []
+    end
 
     def list_paged(base, extra = nil)
       items = []

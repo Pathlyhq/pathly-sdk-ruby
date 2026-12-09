@@ -5,13 +5,13 @@ require_relative "lib/pathly/version"
 Gem::Specification.new do |spec|
   spec.name          = "pathly"
   spec.version       = Pathly::VERSION
-  spec.authors       = ["Simon Raynaud / keyral"]
+  spec.authors       = ["Pathly"]
   spec.email         = ["devs@pathlyhq.com"]
 
   spec.summary       = "Official Ruby SDK for the Pathly public /v1 API"
   spec.description   =
-    "Manage Pathly HTTP monitoring scenarios, maintenance windows, " \
-    "signed webhooks and SLA targets from Ruby scripts and CI."
+    "Manage Pathly HTTP monitoring scenarios, runs, incidents, Spaces, status pages, " \
+    "SLA, settings, maintenance windows and signed webhooks from Ruby scripts and CI."
   spec.homepage      = "https://pathlyhq.com"
   spec.license       = "Apache-2.0"
   spec.required_ruby_version = ">= 3.1"
