@@ -29,14 +29,48 @@ export PATHLY_API_TOKEN="sp_…"
 ```ruby
 require "pathly"
 
-client = Pathly::Client.new
+client = Pathly::Client.new # lit PATHLY_API_TOKEN
+
+# Un Espace par client, site ou application.
+space = client.create_space("Acme Shop", kind: "client")
+
 scenario = client.create_scenario(
   name: "Checkout",
   url: "https://shop.example.com/cart",
   intervalSec: 300,
   expectText: "Your cart",
-  tags: %w[prod payment]
+  spaceId: space["id"]
 )
+
+# Lancer maintenant, puis lire le verdict.
+client.run_scenario(scenario["id"])
+latest = client.list_runs(scenario_id: scenario["id"]).first
+puts latest&.values_at("status", "latency_ms")&.join(" ")
+
+# Clore un incident avec un constat public.
+incident = client.list_incidents.find { |i| i["status"] == "open" }
+if incident
+  client.update_incident(
+    incident["id"],
+    status: "resolved",
+    postmortem: "Cache CDN purgé, paiement rétabli à 14 h 05.",
+    public_postmortem: true
+  )
+end
+
+# Publier la page de statut de l’Espace.
+page = client.create_status_page(space_id: space["id"])
+client.update_status_page(page["id"], public: true)
+
+# Objectif SLA, puis disponibilité mesurée et budget d’erreur.
+client.upsert_sla_target(objectivePct: 99.9, windowDays: 30, monitorId: scenario["id"])
+pp client.get_sla
+
+# Offre, quotas, réglages et membres.
+account = client.get_account
+puts account.dig("plan", "name")
+client.update_settings("alertEmails" => ["ops@example.com"])
+puts "#{client.list_members.size} membres"
 ```
 
 
@@ -54,6 +88,21 @@ Ne jamais committer la clé. `Client#ping` tolère un 403 (clé valide sans
 Les parcours navigateur se créent dans la
 [console Pathly](https://pathlyhq.com) : leurs identifiants ne doivent pas finir
 dans des logs. Le secret webhook n’est renvoyé qu’à la création.
+
+## Ressources
+
+| Ressource | Méthodes |
+|---|---|
+| Scénario | `create_scenario`, `get_scenario`, `update_scenario`, `delete_scenario`, `list_scenarios(space_id:)`, `move_scenario_to_space`, `mute_scenario`, `set_scenario_baseline` |
+| Exécution | `run_scenario`, `list_runs(scenario_id:)`, `get_run` |
+| Incident | `list_incidents`, `update_incident` |
+| Espace | `create_space`, `get_space`, `update_space`, `archive_space`, `list_spaces` |
+| Page de statut | `create_status_page`, `get_status_page`, `update_status_page`, `list_status_pages` |
+| SLA | `get_sla`, `upsert_sla_target`, `get_sla_target`, `delete_sla_target`, `list_sla_targets` |
+| Réglages, compte, membres | `get_settings`, `update_settings`, `get_account`, `list_members` |
+
+Les tests exécutent le client contre un serveur simulé à partir du contrat
+OpenAPI de l’API (`spec/fixtures/openapi.json`).
 
 ## Développement
 
@@ -84,7 +133,7 @@ Couverture exigée : **100 %**.
 | | |
 |---|---|
 | **Entreprise** | Pathly |
-| **Auteur** | Simon Raynaud / keyral |
+| **Auteur** | Pathly |
 
 Voir [AUTHORS](AUTHORS).
 
