@@ -23,7 +23,9 @@ Product site: [pathlyhq.com](https://pathlyhq.com/en?utm_source=github&utm_mediu
 [pathlyhq.com/en/developers](https://pathlyhq.com/en/developers?utm_source=github&utm_medium=readme&utm_campaign=pathly-sdk-ruby).
 
 ```bash
-gem install pathly
+# Gemfile (the gem is installed from GitHub, not from RubyGems)
+#   gem "pathly", git: "https://github.com/Pathlyhq/pathly-sdk-ruby.git", tag: "v0.1.1"
+bundle install
 export PATHLY_API_TOKEN="sp_…"
 ```
 
