@@ -22,7 +22,9 @@ Sitio del producto: [pathlyhq.com](https://pathlyhq.com). Referencia API y auth:
 [pathlyhq.com/es/developers](https://pathlyhq.com/es/developers).
 
 ```bash
-gem install pathly
+# Gemfile (la gema se instala desde GitHub, no desde RubyGems)
+#   gem "pathly", git: "https://github.com/Pathlyhq/pathly-sdk-ruby.git", tag: "v0.1.1"
+bundle install
 export PATHLY_API_TOKEN="sp_…"
 ```
 
